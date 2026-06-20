@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8ed">
+  <title>Uhrzeit-Abenteuer</title>
+  <style>
+    :root {
+      --cream: #fff8ed;
+      --paper: #ffffff;
+      --ink: #25231f;
+      --muted: #716d65;
+      --orange: #ff9f43;
+      --orange-dark: #d87315;
+      --mint: #70d4b4;
+      --mint-dark: #237f68;
+      --blue: #70a9ff;
+      --violet: #9c86ff;
+      --red: #ed6658;
+      --line: rgba(42, 37, 30, .1);
+      --shadow: 0 18px 50px rgba(94, 67, 31, .13);
+      --radius: 28px;
+      font-family: "Trebuchet MS", ui-rounded, system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 8%, rgba(255, 194, 99, .22), transparent 24rem),
+        radial-gradient(circle at 92% 22%, rgba(112, 212, 180, .22), transparent 22rem),
+        var(--cream);
+    }
+    button, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+
+    .screen {
+      width: min(1080px, calc(100% - 28px));
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 24px 0 40px;
+      overflow: auto;
+      scrollbar-gutter: stable;
+    }
+
+    .setup-screen { display: grid; place-items: center; }
+    .setup-card {
+      width: min(560px, 100%);
+      padding: clamp(26px, 6vw, 52px);
+      background: rgba(255,255,255,.92);
+      border: 2px solid var(--line);
+      border-radius: 36px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .dog-hero {
+      width: 116px; height: 116px;
+      margin: 0 auto 20px;
+      border-radius: 34px;
+      display: grid; place-items: center;
+      font-size: 64px;
+      background: linear-gradient(145deg, #fff1d2, #ffd08b);
+      box-shadow: 0 14px 30px rgba(185, 115, 29, .2);
+      transform: rotate(-3deg);
+    }
+    h1, h2, p { margin-top: 0; }
+    h1 { margin-bottom: 10px; font-size: clamp(34px, 7vw, 56px); line-height: 1.02; letter-spacing: -.04em; }
+    h2 { margin-bottom: 8px; font-size: clamp(28px, 5vw, 38px); line-height: 1.08; }
+    .lead { color: var(--muted); font-size: 19px; line-height: 1.5; }
+    .setup-form { display: grid; gap: 18px; margin-top: 30px; text-align: left; }
+    label { font-weight: 900; display: grid; gap: 7px; }
+    input {
+      width: 100%;
+      padding: 15px 17px;
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+      font-size: 18px;
+    }
+    input:focus { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(255,159,67,.16); }
+
+    .primary, .secondary, .icon-button, .mode-card, .answer, .mini-option {
+      border: 0;
+      cursor: pointer;
+      font-weight: 900;
+      color: var(--ink);
+      transition: transform .12s ease, box-shadow .18s ease, filter .18s ease;
+    }
+    .primary:hover, .mode-card:hover, .answer:hover, .mini-option:hover { transform: translateY(-2px); }
+    .primary:active, .secondary:active, .icon-button:active, .mode-card:active, .answer:active, .mini-option:active { transform: translateY(1px); }
+    .primary {
+      padding: 15px 22px;
+      border-radius: 17px;
+      background: var(--orange);
+      box-shadow: 0 8px 0 #d97b21, 0 15px 25px rgba(179, 104, 26, .2);
+      font-size: 18px;
+    }
+    .primary:active { box-shadow: 0 3px 0 #d97b21; }
+    .secondary, .icon-button {
+      padding: 12px 15px;
+      border-radius: 15px;
+      background: rgba(255,255,255,.82);
+      box-shadow: 0 6px 18px rgba(65,48,27,.09);
+    }
+    .icon-button { min-width: 46px; font-size: 20px; }
+    .wide { width: 100%; margin-top: 4px; }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 30px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-dog {
+      width: 58px; height: 58px;
+      border-radius: 18px;
+      display: grid; place-items: center;
+      background: #ffe2b4;
+      font-size: 34px;
+      box-shadow: 0 8px 20px rgba(94,67,31,.12);
+    }
+    .brand strong { display: block; font-size: 19px; }
+    .brand span { color: var(--muted); }
+    .top-actions { display: flex; gap: 10px; align-items: center; }
+    .bone-pill {
+      padding: 11px 15px;
+      border-radius: 999px;
+      background: #fff;
+      font-weight: 900;
+      box-shadow: 0 6px 18px rgba(65,48,27,.08);
+      white-space: nowrap;
+    }
+
+    .menu-intro { margin: 0 0 24px; }
+    .menu-intro p { margin-bottom: 0; color: var(--muted); font-size: 18px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .mode-card {
+      position: relative;
+      overflow: hidden;
+      min-height: 225px;
+      padding: 24px;
+      border-radius: var(--radius);
+      text-align: left;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      border: 2px solid rgba(255,255,255,.8);
+    }
+    .mode-card::after {
+      content: "";
+      position: absolute;
+      width: 130px; height: 130px;
+      right: -30px; bottom: -38px;
+      border-radius: 50%;
+      background: var(--card-color);
+      opacity: .22;
+    }
+    .mode-icon {
+      width: 54px; height: 54px;
+      border-radius: 17px;
+      display: grid; place-items: center;
+      margin-bottom: 18px;
+      background: color-mix(in srgb, var(--card-color) 24%, white);
+      font-size: 28px;
+    }
+    .mode-card h3 { margin: 0 0 7px; font-size: 24px; }
+    .mode-card p { margin: 0 0 22px; color: var(--muted); line-height: 1.4; }
+    .mode-meta { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 900; }
+    .progress-track { height: 10px; margin-top: 9px; border-radius: 99px; overflow: hidden; background: rgba(37,35,31,.09); }
+    .progress-fill { height: 100%; width: 0; border-radius: inherit; background: var(--card-color); }
+
+    .game-screen {
+      width: min(930px, calc(100% - 24px));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-bottom: 18px;
+    }
+    .game-topbar { margin-bottom: 18px; }
+    .game-heading { flex: 1; min-width: 0; }
+    .game-heading strong { display: block; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .game-heading span { color: var(--muted); font-size: 14px; }
+    .session-track { height: 9px; border-radius: 99px; background: rgba(37,35,31,.1); overflow: hidden; margin-bottom: 18px; }
+    .session-fill { height: 100%; width: 0; background: var(--mint); transition: width .35s ease; }
+    .game-card {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      padding: clamp(20px, 4vw, 36px);
+      border-radius: 34px;
+      background: rgba(255,255,255,.9);
+      border: 2px solid rgba(255,255,255,.85);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .task-kicker { margin: 0 0 6px; color: var(--mint-dark); font-weight: 950; text-transform: uppercase; letter-spacing: .08em; font-size: 13px; }
+    .task-text { margin: 0 auto 24px; max-width: 680px; font-size: clamp(25px, 4vw, 36px); line-height: 1.15; }
+    .prompt-row { display: flex; justify-content: center; align-items: center; gap: 10px; }
+    .listen-button { background: #e6f7f1; color: var(--mint-dark); box-shadow: none; }
+
+    .clock-wrap { display: grid; place-items: center; padding: 10px 0 18px; }
+    .clock {
+      width: min(390px, 76vw, calc(100dvh - 420px));
+      min-width: 210px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      position: relative;
+      background: #fffdf8;
+      border: 10px solid #775037;
+      box-shadow: inset 0 0 0 7px #f1d6ad, 0 18px 35px rgba(87,57,31,.16);
+      user-select: none;
+      touch-action: none;
+    }
+    .clock::before, .clock::after {
+      content: "";
+      position: absolute;
+      top: -34px;
+      width: 68px; height: 65px;
+      border-radius: 60% 60% 35% 35%;
+      background: #9b6745;
+      z-index: -1;
+    }
+    .clock::before { left: 19px; transform: rotate(-34deg); }
+    .clock::after { right: 19px; transform: rotate(34deg); }
+    .number, .tick, .minute-dot { position: absolute; left: 50%; top: 50%; transform-origin: center; pointer-events: none; }
+    .number {
+      width: 38px; height: 38px; margin: -19px;
+      display: grid; place-items: center;
+      font-size: clamp(17px, 3.4vw, 25px); font-weight: 950;
+    }
+    .tick { width: 4px; height: 13px; margin: -6px 0 0 -2px; border-radius: 5px; background: rgba(37,35,31,.48); }
+    .minute-dot { width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(37,35,31,.2); }
+    .hand {
+      position: absolute; left: 50%; top: 50%;
+      transform-origin: 50% 92%; translate: -50% -92%;
+      border-radius: 99px; box-shadow: 0 3px 7px rgba(0,0,0,.18);
+      z-index: 3;
+    }
+    .hand::before {
+      content: "";
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 44px; height: calc(100% + 24px);
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+    }
+    .hand.hour { width: 15px; height: 30%; background: #3e332c; }
+    .hand.minute { width: 10px; height: 40%; background: var(--red); }
+    .clock.editable .hand { cursor: grab; }
+    .clock.editable .hand.dragging { cursor: grabbing; filter: brightness(1.15); }
+    .center-dot {
+      position: absolute; left: 50%; top: 50%; z-index: 4;
+      width: 27px; height: 27px; transform: translate(-50%,-50%);
+      border-radius: 50%; background: var(--orange); border: 6px solid #3e332c;
+      pointer-events: none;
+    }
+
+    .mini-clock-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 760px; margin: 28px auto 10px; }
+    .mini-option {
+      padding: 14px;
+      border-radius: 24px;
+      background: #fff;
+      border: 4px solid transparent;
+      box-shadow: 0 11px 25px rgba(63,48,29,.1);
+    }
+    .mini-clock { width: 100%; aspect-ratio: 1; border: 6px solid #775037; border-radius: 50%; position: relative; background: #fffdf8; }
+    .mini-number {
+      position: absolute;
+      left: var(--x); top: var(--y);
+      transform: translate(-50%, -50%);
+      font-size: clamp(10px, 1.9vw, 18px);
+      font-weight: 950;
+      line-height: 1;
+      color: #3e332c;
+    }
+    .mini-hand { position: absolute; left:50%; top:50%; transform-origin:50% 92%; translate:-50% -92%; border-radius:99px; }
+    .mini-hour { width: 7px; height: 29%; background: #3e332c; }
+    .mini-minute { width: 5px; height: 39%; background: var(--red); }
+    .mini-dot { width: 14px; height: 14px; border-radius:50%; background:var(--orange); position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); }
+
+    .answers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; max-width: 700px; margin: 16px auto 0; }
+    .answer {
+      min-height: 68px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: #fff;
+      border: 3px solid var(--line);
+      box-shadow: 0 8px 20px rgba(63,48,29,.08);
+      font-size: 19px;
+    }
+    .answer.correct, .mini-option.correct { border-color: var(--mint); background: #ecfbf6; }
+    .answer.wrong, .mini-option.wrong { border-color: var(--red); background: #fff0ee; }
+    .answer:disabled, .mini-option:disabled { cursor: default; }
+    .game-controls { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+
+    .feedback-overlay {
+      position: fixed; inset: 0; z-index: 20;
+      display: grid; place-items: center;
+      padding: 24px;
+      background: rgba(255,248,237,.72);
+      backdrop-filter: blur(7px);
+    }
+    .feedback-pop {
+      width: min(420px, 100%);
+      padding: 34px;
+      border-radius: 32px;
+      background: #fff;
+      box-shadow: 0 24px 70px rgba(63,48,29,.2);
+      text-align: center;
+      animation: pop .22s ease-out;
+    }
+    @keyframes pop { from { transform: scale(.86); opacity: 0; } }
+    .feedback-icon { display: block; font-size: 58px; margin-bottom: 8px; }
+    .feedback-pop h2 { margin-bottom: 7px; }
+    .feedback-pop p { margin-bottom: 0; color: var(--muted); font-size: 17px; }
+    .feedback-pop.good h2 { color: var(--mint-dark); }
+    .feedback-pop.bad h2 { color: #b93e33; }
+
+    @media (max-width: 700px) {
+      .screen { padding-top: 14px; }
+      .mode-grid { grid-template-columns: 1fr; }
+      .mode-card { min-height: 195px; }
+      .topbar { margin-bottom: 22px; }
+      .top-actions .secondary { display: none; }
+      .game-card { border-radius: 26px; overflow-y: auto; }
+      .mini-clock-grid { gap: 8px; }
+      .mini-option { padding: 7px; border-radius: 17px; border-width: 3px; }
+      .mini-clock { border-width: 4px; }
+      .answers { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="screen setup-screen" id="setupScreen" hidden>
+      <div class="setup-card">
+        <div class="dog-hero" aria-hidden="true">🐶</div>
+        <h1>Hallo!</h1>
+        <p class="lead">Gemeinsam mit deinem Hund wirst du richtig gut im Uhrlesen.</p>
+        <form class="setup-form" id="setupForm">
+          <label>Wie heißt du?
+            <input id="playerNameInput" maxlength="24" autocomplete="name" required placeholder="Dein Name">
+          </label>
+          <label>Wie soll dein Hund heißen?
+            <input id="dogNameInput" maxlength="24" required value="Pfote" placeholder="Name deines Hundes">
+          </label>
+          <button class="primary wide" type="submit">Abenteuer starten</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="screen menu-screen" id="menuScreen" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-dog" aria-hidden="true">🐶</div>
+          <div><strong id="menuDogName">Pfote</strong><span>Uhrzeit-Abenteuer</span></div>
+        </div>
+        <div class="top-actions">
+          <div class="bone-pill" aria-label="Gesammelte Knochen">🦴 <span id="menuBones">0</span></div>
+          <button class="secondary" id="editProfileBtn" type="button">Profil ändern</button>
+          <button class="icon-button sound-toggle" type="button" aria-label="Ton ausschalten">🔊</button>
+        </div>
+      </header>
+
+      <div class="menu-intro">
+        <h2 id="welcomeTitle">Was möchtest du üben?</h2>
+        <p>Such dir ein Spiel aus. Dein Fortschritt bleibt gespeichert.</p>
+      </div>
+      <div class="mode-grid" id="modeGrid"></div>
+    </section>
+
+    <section class="screen game-screen" id="gameScreen" hidden>
+      <header class="topbar game-topbar">
+        <button class="icon-button" id="backBtn" type="button" aria-label="Zurück zum Spielmenü">←</button>
+        <div class="game-heading"><strong id="gameModeTitle">Spiel</strong><span id="gameLevelText">Stufe 1</span></div>
+        <div class="top-actions">
+          <div class="bone-pill">🦴 <span id="gameBones">0</span></div>
+          <button class="icon-button sound-toggle" type="button" aria-label="Ton ausschalten">🔊</button>
+        </div>
+      </header>
+      <div class="session-track" aria-label="Rundenfortschritt"><div class="session-fill" id="sessionFill"></div></div>
+
+      <div class="game-card">
+        <p class="task-kicker" id="taskKicker">Aufgabe 1</p>
+        <div class="prompt-row">
+          <h1 class="task-text" id="taskText">Aufgabe</h1>
+          <button class="icon-button listen-button" id="listenBtn" type="button" aria-label="Aufgabe noch einmal vorlesen">🔊</button>
+        </div>
+
+        <div class="mini-clock-grid" id="miniClockChoices" hidden></div>
+        <div class="clock-wrap" id="mainClockWrap" hidden>
+          <div class="clock" id="clock" aria-label="Analoge Uhr">
+            <div class="hand hour" id="hourHand" data-hand="hour"></div>
+            <div class="hand minute" id="minuteHand" data-hand="minute"></div>
+            <div class="center-dot"></div>
+          </div>
+        </div>
+        <div class="answers" id="answers" hidden></div>
+        <div class="game-controls" id="gameControls" hidden>
+          <button class="primary" id="checkBtn" type="button">Fertig</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="feedback-overlay" id="feedbackOverlay" hidden aria-live="assertive">
+    <div class="feedback-pop" id="feedbackPop">
+      <span class="feedback-icon" id="feedbackIcon" aria-hidden="true">⭐</span>
+      <h2 id="feedbackTitle">Gut gemacht!</h2>
+      <p id="feedbackDetail"></p>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "uhrlernen-v2";
+    const ROUND_SIZE = 6;
+    const levels = [
+      { name: "Volle Stunden", minutes: [0] },
+      { name: "Halbe Stunden", minutes: [0, 30] },
+      { name: "Viertelstunden", minutes: [0, 15, 30, 45] },
+      { name: "Zehn-Minuten-Schritte", minutes: [0, 10, 20, 30, 40, 50] },
+      { name: "Fünf-Minuten-Schritte", minutes: Array.from({ length: 12 }, (_, i) => i * 5) }
+    ];
+    const modes = {
+      chooseClock: { title: "Hör gut zu", description: "Höre eine Uhrzeit und finde die richtige Uhr.", icon: "👂", color: "#ff9f43" },
+      readClock: { title: "Wie spät ist es?", description: "Lies die Uhr und wähle die passende Uhrzeit.", icon: "🕐", color: "#70d4b4" },
+      setClock: { title: "Zeiger stellen", description: "Bewege die Zeiger auf die gehörte Uhrzeit.", icon: "☝️", color: "#70a9ff" },
+      calcTime: { title: "Zeitreise", description: "Rechne mit Minuten vor und zurück.", icon: "🚀", color: "#9c86ff" }
+    };
+
+    const freshProgress = () => Object.fromEntries(Object.keys(modes).map(key => [key, { xp: 0, correct: 0, total: 0 }]));
+    let data = loadData();
+    let preferredVoice = null;
+    const state = {
+      mode: null, task: null, locked: false, round: 0, roundCorrect: 0,
+      currentHour: 12, currentMinute: 0, dragging: null, nextTimer: null
+    };
+
+    const el = id => document.getElementById(id);
+    const clock = el("clock");
+    const hourHand = el("hourHand");
+    const minuteHand = el("minuteHand");
+
+    function loadData() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved?.profile?.playerName && saved?.profile?.dogName) {
+          return {
+            profile: saved.profile,
+            bones: Number(saved.bones) || 0,
+            sound: saved.sound !== false,
+            progress: { ...freshProgress(), ...(saved.progress || {}) }
+          };
+        }
+      } catch (_) {}
+      return { profile: null, bones: 0, sound: true, progress: freshProgress() };
+    }
+
+    function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+    function showScreen(name) {
+      ["setup", "menu", "game"].forEach(key => el(`${key}Screen`).hidden = key !== name);
+    }
+    function cleanName(value, fallback) { return value.trim().replace(/\s+/g, " ").slice(0, 24) || fallback; }
+
+    function renderMenu() {
+      el("menuDogName").textContent = data.profile.dogName;
+      el("welcomeTitle").textContent = `Hallo ${data.profile.playerName}, was möchtest du üben?`;
+      el("menuBones").textContent = data.bones;
+      const grid = el("modeGrid");
+      grid.innerHTML = "";
+      Object.entries(modes).forEach(([key, mode]) => {
+        const progress = data.progress[key];
+        const level = levelFor(key);
+        const pct = Math.min(100, Math.round((progress.xp % 60) / 60 * 100));
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "mode-card";
+        card.style.setProperty("--card-color", mode.color);
+        card.setAttribute("aria-label", `${mode.title}, Stufe ${level + 1}`);
+        card.innerHTML = `<div class="mode-icon">${mode.icon}</div><h3>${mode.title}</h3><p>${mode.description}</p><div class="mode-meta"><span>Stufe ${level + 1}</span><span>${progress.correct} richtig</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`;
+        card.addEventListener("click", () => startMode(key));
+        grid.appendChild(card);
+      });
+      updateSoundButtons();
+      showScreen("menu");
+    }
+
+    function levelFor(modeKey) {
+      return Math.min(levels.length - 1, Math.floor(data.progress[modeKey].xp / 60));
+    }
+
+    function startMode(modeKey) {
+      clearTimeout(state.nextTimer);
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      Object.assign(state, { mode: modeKey, locked: false, round: 0, roundCorrect: 0, task: null });
+      el("gameModeTitle").textContent = modes[modeKey].title;
+      el("gameBones").textContent = data.bones;
+      showScreen("game");
+      makeTask();
+    }
+
+    function returnToMenu() {
+      clearTimeout(state.nextTimer);
+      if (window.speechSynthesis) speechSynthesis.cancel();
+      el("feedbackOverlay").hidden = true;
+      renderMenu();
+    }
+
+    function randomTime() {
+      const level = levels[levelFor(state.mode)];
+      return { hour: 1 + Math.floor(Math.random() * 12), minute: level.minutes[Math.floor(Math.random() * level.minutes.length)] };
+    }
+    function normHour(h) { return ((h - 1 + 120) % 12) + 1; }
+    function totalMinutes(h, m) { return (h % 12) * 60 + m; }
+    function fromTotal(t) { t = ((t % 720) + 720) % 720; const h = Math.floor(t / 60); return { hour: h || 12, minute: t % 60 }; }
+    function equalTime(a, b) { return a.hour % 12 === b.hour % 12 && a.minute === b.minute; }
+    function timeKey(t) { return `${t.hour % 12}:${t.minute}`; }
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function formatDigital(t) { return `${pad(t.hour)}:${pad(t.minute)}`; }
+    function timePhrase(h, m) {
+      const next = normHour(h + 1);
+      if (m === 0) return `${h} Uhr`;
+      if (m === 15) return `Viertel nach ${h}`;
+      if (m === 30) return `halb ${next}`;
+      if (m === 45) return `Viertel vor ${next}`;
+      if (m < 30) return `${m} nach ${h}`;
+      return `${60 - m} vor ${next}`;
+    }
+    function shuffled(array) { return [...array].sort(() => Math.random() - .5); }
+    function distractors(answer, count, offsets) {
+      const result = [answer];
+      for (const offset of shuffled(offsets)) {
+        const candidate = fromTotal(totalMinutes(answer.hour, answer.minute) + offset);
+        if (!result.some(item => timeKey(item) === timeKey(candidate))) result.push(candidate);
+        if (result.length === count) break;
+      }
+      return shuffled(result);
+    }
+
+    function makeTask() {
+      state.locked = false;
+      state.round++;
+      el("feedbackOverlay").hidden = true;
+      el("miniClockChoices").hidden = true;
+      el("mainClockWrap").hidden = true;
+      el("answers").hidden = true;
+      el("gameControls").hidden = true;
+      el("miniClockChoices").innerHTML = "";
+      el("answers").innerHTML = "";
+      clock.classList.remove("editable");
+      el("taskKicker").textContent = `Aufgabe ${state.round} von ${ROUND_SIZE}`;
+      el("sessionFill").style.width = `${(state.round - 1) / ROUND_SIZE * 100}%`;
+      el("gameLevelText").textContent = `Stufe ${levelFor(state.mode) + 1} · ${levels[levelFor(state.mode)].name}`;
+
+      const base = randomTime();
+      if (state.mode === "chooseClock") {
+        const phrase = timePhrase(base.hour, base.minute);
+        state.task = { answer: base, spoken: `${data.profile.dogName} sagt: Finde ${phrase}.` };
+        el("taskText").textContent = `Finde ${phrase}`;
+        makeMiniOptions(base);
+      } else if (state.mode === "readClock") {
+        state.task = { answer: base, spoken: "Wie spät ist es?" };
+        el("taskText").textContent = "Wie spät ist es?";
+        setClock(base.hour, base.minute);
+        el("mainClockWrap").hidden = false;
+        makeTextOptions(base);
+      } else if (state.mode === "setClock") {
+        const phrase = timePhrase(base.hour, base.minute);
+        state.task = { answer: base, spoken: `Stelle die Uhr auf ${phrase}.` };
+        el("taskText").textContent = `Stelle ${phrase} ein`;
+        setClock(3, 30);
+        clock.classList.add("editable");
+        el("mainClockWrap").hidden = false;
+        el("gameControls").hidden = false;
+      } else {
+        const deltaPool = levelFor(state.mode) < 3 ? [10, 15, 20, 30] : [10, 15, 20, 30, 45, 60];
+        const delta = deltaPool[Math.floor(Math.random() * deltaPool.length)];
+        const forward = Math.random() > .35;
+        const answer = fromTotal(totalMinutes(base.hour, base.minute) + (forward ? delta : -delta));
+        const text = `Es ist ${timePhrase(base.hour, base.minute)}. Wie spät ist es ${forward ? "in" : "vor"} ${delta} Minuten?`;
+        state.task = { answer, spoken: text };
+        el("taskText").textContent = text;
+        setClock(base.hour, base.minute);
+        el("mainClockWrap").hidden = false;
+        makeTextOptions(answer);
+      }
+      state.nextTimer = setTimeout(speakTask, 280);
+    }
+
+    function makeMiniOptions(answer) {
+      const options = distractors(answer, 3, [-120, -60, -30, -20, -15, 15, 20, 30, 60, 120]);
+      const container = el("miniClockChoices");
+      options.forEach((time, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mini-option";
+        button.dataset.time = timeKey(time);
+        button.setAttribute("aria-label", `Uhr ${index + 1}`);
+        button.innerHTML = `<div class="mini-clock">${miniNumbersHtml()}${miniHandHtml(time)}<div class="mini-dot"></div></div>`;
+        button.addEventListener("click", () => grade(equalTime(time, answer), button));
+        container.appendChild(button);
+      });
+      container.hidden = false;
+    }
+
+    function makeTextOptions(answer) {
+      const options = distractors(answer, 4, [-120, -60, -30, -20, -15, -10, 10, 15, 20, 30, 60, 120]);
+      const container = el("answers");
+      options.forEach(time => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "answer";
+        button.dataset.time = timeKey(time);
+        button.textContent = timePhrase(time.hour, time.minute);
+        button.addEventListener("click", () => grade(equalTime(time, answer), button));
+        container.appendChild(button);
+      });
+      container.hidden = false;
+    }
+
+    function miniHandHtml(time) {
+      const minuteDeg = time.minute * 6;
+      const hourDeg = (time.hour % 12) * 30 + time.minute * .5;
+      return `<div class="mini-hand mini-hour" style="transform:rotate(${hourDeg}deg)"></div><div class="mini-hand mini-minute" style="transform:rotate(${minuteDeg}deg)"></div>`;
+    }
+
+    function miniNumbersHtml() {
+      return Array.from({ length: 12 }, (_, index) => {
+        const number = index + 1;
+        const angle = number * Math.PI / 6;
+        const x = 50 + Math.sin(angle) * 38;
+        const y = 50 - Math.cos(angle) * 38;
+        return `<span class="mini-number" style="--x:${x}%;--y:${y}%">${number}</span>`;
+      }).join("");
+    }
+
+    function grade(ok, target = null) {
+      if (state.locked) return;
+      state.locked = true;
+      const progress = data.progress[state.mode];
+      progress.total++;
+      if (ok) {
+        progress.correct++;
+        progress.xp += 10;
+        data.bones += 1;
+        state.roundCorrect++;
+      } else {
+        progress.xp += 2;
+      }
+      saveData();
+      el("gameBones").textContent = data.bones;
+      document.querySelectorAll(".answer, .mini-option").forEach(button => button.disabled = true);
+      if (target) target.classList.add(ok ? "correct" : "wrong");
+      const correct = document.querySelector(`[data-time="${CSS.escape(timeKey(state.task.answer))}"]`);
+      if (correct) correct.classList.add("correct");
+      showFeedback(ok);
+    }
+
+    function showFeedback(ok) {
+      const good = ["Gut gemacht!", "Klasse!", "Super erkannt!", "Stark!", `Prima, ${data.profile.playerName}!`];
+      const bad = ["Fast!", "Das war noch nicht richtig.", "Knapp daneben.", "Nächste Runde klappt’s!"];
+      const title = (ok ? good : bad)[Math.floor(Math.random() * (ok ? good.length : bad.length))];
+      const correction = `Richtig ist ${timePhrase(state.task.answer.hour, state.task.answer.minute)}.`;
+      el("feedbackPop").className = `feedback-pop ${ok ? "good" : "bad"}`;
+      el("feedbackIcon").textContent = ok ? "⭐" : "🐾";
+      el("feedbackTitle").textContent = title;
+      el("feedbackDetail").textContent = ok ? `${data.profile.dogName} freut sich mit dir.` : correction;
+      el("feedbackOverlay").hidden = false;
+      el("sessionFill").style.width = `${state.round / ROUND_SIZE * 100}%`;
+      speak(`${title} ${ok ? "" : correction}`, advanceAfterFeedback);
+    }
+
+    function advanceAfterFeedback() {
+      clearTimeout(state.nextTimer);
+      state.nextTimer = setTimeout(() => {
+        if (state.round >= ROUND_SIZE) finishRound(); else makeTask();
+      }, 450);
+    }
+
+    function finishRound() {
+      const success = state.roundCorrect;
+      el("feedbackPop").className = "feedback-pop good";
+      el("feedbackIcon").textContent = success >= 5 ? "🏆" : "🐶";
+      el("feedbackTitle").textContent = "Runde geschafft!";
+      el("feedbackDetail").textContent = `${success} von ${ROUND_SIZE} Aufgaben richtig. Zurück zum Spielmenü …`;
+      el("feedbackOverlay").hidden = false;
+      speak(`Runde geschafft! Du hast ${success} von ${ROUND_SIZE} Aufgaben richtig.`, () => {
+        state.nextTimer = setTimeout(returnToMenu, 700);
+      });
+    }
+
+    function speakTask() { speak(state.task?.spoken || el("taskText").textContent); }
+    function speak(text, onDone) {
+      if (!data.sound || !window.speechSynthesis) {
+        if (onDone) state.nextTimer = setTimeout(onDone, 1150);
+        return;
+      }
+      speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+      utterance.rate = .92;
+      utterance.pitch = 1.04;
+      if (preferredVoice) utterance.voice = preferredVoice;
+      let completed = false;
+      const done = () => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(fallback);
+        if (onDone) onDone();
+      };
+      utterance.onend = done;
+      utterance.onerror = done;
+      const fallback = setTimeout(done, Math.max(1800, text.length * 95));
+      speechSynthesis.speak(utterance);
+    }
+
+    function selectPreferredVoice() {
+      if (!window.speechSynthesis) return;
+      const germanVoices = speechSynthesis.getVoices().filter(voice => voice.lang?.toLowerCase().startsWith("de"));
+      const score = voice => {
+        const name = voice.name.toLowerCase();
+        let points = voice.lang.toLowerCase() === "de-de" ? 20 : 0;
+        if (name.includes("microsoft katja") && name.includes("natural")) points += 1000;
+        if (/natural|neural|online/.test(name)) points += 100;
+        if (/katja|conrad|google deutsch|anna|petra|markus/.test(name)) points += 45;
+        if (voice.localService) points += 5;
+        return points;
+      };
+      preferredVoice = germanVoices.sort((a, b) => score(b) - score(a))[0] || null;
+    }
+
+    function setClock(h, m) {
+      state.currentHour = normHour(h);
+      state.currentMinute = ((m % 60) + 60) % 60;
+      minuteHand.style.transform = `rotate(${state.currentMinute * 6}deg)`;
+      hourHand.style.transform = `rotate(${(state.currentHour % 12) * 30 + state.currentMinute * .5}deg)`;
+    }
+
+    function initClockFace() {
+      for (let i = 0; i < 60; i++) {
+        const mark = document.createElement("div");
+        mark.className = i % 5 === 0 ? "tick" : "minute-dot";
+        mark.style.transform = `rotate(${i * 6}deg) translateY(calc(-1 * min(166px, 35vw)))`;
+        clock.appendChild(mark);
+      }
+      for (let n = 1; n <= 12; n++) {
+        const angle = n * 30;
+        const number = document.createElement("div");
+        number.className = "number";
+        number.textContent = n;
+        number.style.transform = `rotate(${angle}deg) translateY(calc(-1 * min(130px, 27vw))) rotate(${-angle}deg)`;
+        clock.appendChild(number);
+      }
+    }
+
+    function dragAngle(event) {
+      const rect = clock.getBoundingClientRect();
+      const x = event.clientX - rect.left - rect.width / 2;
+      const y = event.clientY - rect.top - rect.height / 2;
+      let degrees = Math.atan2(x, -y) * 180 / Math.PI;
+      return degrees < 0 ? degrees + 360 : degrees;
+    }
+    function updateDragged(event) {
+      if (!state.dragging || state.locked || state.mode !== "setClock") return;
+      event.preventDefault();
+      const degrees = dragAngle(event);
+      if (state.dragging === "minute") {
+        const snap = levels[levelFor(state.mode)].minutes.length === 1 ? 60 : Math.min(...levels[levelFor(state.mode)].minutes.filter(Boolean));
+        setClock(state.currentHour, Math.round((degrees / 6) / snap) * snap % 60);
+      } else {
+        setClock(Math.round(degrees / 30) || 12, state.currentMinute);
+      }
+    }
+
+    function updateSoundButtons() {
+      document.querySelectorAll(".sound-toggle").forEach(button => {
+        button.textContent = data.sound ? "🔊" : "🔇";
+        button.setAttribute("aria-label", data.sound ? "Ton ausschalten" : "Ton einschalten");
+      });
+    }
+    function toggleSound() {
+      data.sound = !data.sound;
+      if (!data.sound && window.speechSynthesis) speechSynthesis.cancel();
+      saveData();
+      updateSoundButtons();
+      if (data.sound && state.task && !el("gameScreen").hidden) speakTask();
+    }
+
+    el("setupForm").addEventListener("submit", event => {
+      event.preventDefault();
+      data.profile = {
+        playerName: cleanName(el("playerNameInput").value, "Uhrenprofi"),
+        dogName: cleanName(el("dogNameInput").value, "Pfote")
+      };
+      saveData();
+      renderMenu();
+    });
+    el("editProfileBtn").addEventListener("click", () => {
+      el("playerNameInput").value = data.profile.playerName;
+      el("dogNameInput").value = data.profile.dogName;
+      showScreen("setup");
+    });
+    el("backBtn").addEventListener("click", returnToMenu);
+    el("listenBtn").addEventListener("click", speakTask);
+    el("checkBtn").addEventListener("click", () => grade(equalTime({ hour: state.currentHour, minute: state.currentMinute }, state.task.answer)));
+    document.querySelectorAll(".sound-toggle").forEach(button => button.addEventListener("click", toggleSound));
+    [hourHand, minuteHand].forEach(hand => hand.addEventListener("pointerdown", event => {
+      if (state.mode !== "setClock" || state.locked) return;
+      event.preventDefault();
+      state.dragging = hand.dataset.hand;
+      hand.classList.add("dragging");
+      hand.setPointerCapture(event.pointerId);
+    }));
+    window.addEventListener("pointermove", updateDragged, { passive: false });
+    window.addEventListener("pointerup", () => {
+      state.dragging = null;
+      document.querySelectorAll(".hand").forEach(hand => hand.classList.remove("dragging"));
+    });
+
+    initClockFace();
+    if (window.speechSynthesis) {
+      selectPreferredVoice();
+      speechSynthesis.addEventListener("voiceschanged", selectPreferredVoice);
+    }
+    updateSoundButtons();
+    if (data.profile) renderMenu(); else showScreen("setup");
+  </script>
+</body>
+</html>
